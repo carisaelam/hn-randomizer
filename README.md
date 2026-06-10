@@ -46,7 +46,7 @@ Returns a random HN story matching the given filters.
 | `timeRange` | `90` | How many days back to look |
 | `minComments` | `30` | Minimum number of comments |
 | `minPoints` | `50` | Minimum point score |
-| `query` | _(empty)_ | Topic search term |
+| `query` | _(empty)_ | Topic search term matched against story titles |
 
 **Response:**
 ```json
