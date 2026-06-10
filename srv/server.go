@@ -55,14 +55,14 @@ type AlgoliaResponse struct {
 
 // AlgoliaHit represents a single story from Algolia
 type AlgoliaHit struct {
-	ObjectID      string `json:"objectID"`
-	Title         string `json:"title"`
-	URL           string `json:"url"`
-	Author        string `json:"author"`
-	Points        int    `json:"points"`
-	NumComments   int    `json:"num_comments"`
-	CreatedAtI    int64  `json:"created_at_i"`
-	StoryText     string `json:"story_text"`
+	ObjectID    string `json:"objectID"`
+	Title       string `json:"title"`
+	URL         string `json:"url"`
+	Author      string `json:"author"`
+	Points      int    `json:"points"`
+	NumComments int    `json:"num_comments"`
+	CreatedAtI  int64  `json:"created_at_i"`
+	StoryText   string `json:"story_text"`
 }
 
 // StoryResponse represents the API response for a random story
@@ -115,7 +115,7 @@ func (s *Server) handleRandomStory(w http.ResponseWriter, r *http.Request) {
 	if initialResp.NbPages > 1 {
 		randomPage := rand.IntN(initialResp.NbPages)
 		log.Printf("Fetching random page %d of %d", randomPage, initialResp.NbPages)
-		
+
 		pageResp, err := s.fetchAlgoliaPage(query, timestamp, minComments, minPoints, randomPage)
 		if err != nil || len(pageResp.Hits) == 0 {
 			// Fall back to initial response
@@ -160,9 +160,11 @@ func (s *Server) fetchAlgoliaPage(query string, timestamp int64, minComments, mi
 	params.Add("numericFilters", fmt.Sprintf("created_at_i>%d,num_comments>%d,points>%d", timestamp, minComments, minPoints))
 	params.Add("hitsPerPage", "200")
 	params.Add("page", strconv.Itoa(page))
-	
+
 	if query != "" {
 		params.Add("query", query)
+		// Restrict topic search to titles so results match the user's intent.
+		params.Add("restrictSearchableAttributes", "title")
 	}
 
 	fullURL := apiURL + "?" + params.Encode()
