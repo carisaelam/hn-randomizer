@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HN Randomizer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>🎲 HN Randomizer</h1>
+      <p class="tagline">One great discussion, zero decision fatigue.</p>
+    </header>
+
+    <main>
+      <div id="story-card" class="card hidden">
+        <div class="card-content">
+          <h2 id="story-title"></h2>
+          <div class="story-meta">
+            <span id="story-points" class="meta-badge points"></span>
+            <span id="story-comments" class="meta-badge comments"></span>
+            <span id="story-author" class="meta-item"></span>
+            <span id="story-time" class="meta-item"></span>
+          </div>
+          <div class="story-actions">
+            <a id="story-link" href="#" target="_blank" rel="noopener" class="btn btn-primary">Read Article ↗</a>
+            <a id="hn-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary">Join Discussion 💬</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="empty-state" class="card">
+        <div class="card-content empty">
+          <div class="empty-icon">🔍</div>
+          <p>Find a random HN story with great discussion.</p>
+          <p class="subtle">Tweak the filters below, then hit the button.</p>
+        </div>
+      </div>
+
+      <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <p>Finding something good...</p>
+      </div>
+
+      <div id="error" class="card hidden">
+        <div class="card-content empty">
+          <div class="empty-icon">😕</div>
+          <p id="error-message">No stories found. Try loosening your filters.</p>
+        </div>
+      </div>
+
+      <button id="randomize-btn" class="btn-randomize" onclick="fetchRandomStory()">
+        <span class="btn-text">🎲 Surprise Me</span>
+      </button>
+
+      <details id="filters" class="filters-panel">
+        <summary>Filters & Settings</summary>
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label for="timeRange">Time Range</label>
+            <select id="timeRange">
+              <option value="7">Past Week</option>
+              <option value="30">Past Month</option>
+              <option value="90" selected>Past 3 Months</option>
+              <option value="180">Past 6 Months</option>
+              <option value="365">Past Year</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="minComments">Min Comments</label>
+            <select id="minComments">
+              <option value="10">10+</option>
+              <option value="30" selected>30+</option>
+              <option value="50">50+</option>
+              <option value="100">100+</option>
+              <option value="200">200+</option>
+              <option value="500">500+</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="minPoints">Min Points</label>
+            <select id="minPoints">
+              <option value="10">10+</option>
+              <option value="50" selected>50+</option>
+              <option value="100">100+</option>
+              <option value="200">200+</option>
+              <option value="500">500+</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="query">Topic Search</label>
+            <input type="text" id="query" placeholder="e.g. rust, AI, startups...">
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer>
+      <p>Powered by <a href="https://hn.algolia.com/api" target="_blank" rel="noopener">HN Algolia API</a></p>
+    </footer>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>
