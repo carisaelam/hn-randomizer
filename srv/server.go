@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -110,24 +111,45 @@ func (s *Server) handleRandomStory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// If there are multiple pages, pick a random page and fetch it
-	var selectedHit AlgoliaHit
-	if initialResp.NbPages > 1 {
-		randomPage := rand.IntN(initialResp.NbPages)
-		log.Printf("Fetching random page %d of %d", randomPage, initialResp.NbPages)
+	matchingHits := filterHitsByTopic(initialResp.Hits, query)
 
-		pageResp, err := s.fetchAlgoliaPage(query, timestamp, minComments, minPoints, randomPage)
-		if err != nil || len(pageResp.Hits) == 0 {
-			// Fall back to initial response
-			log.Printf("Error fetching random page, using initial: %v", err)
-			selectedHit = initialResp.Hits[rand.IntN(len(initialResp.Hits))]
-		} else {
-			selectedHit = pageResp.Hits[rand.IntN(len(pageResp.Hits))]
+	// If the first page doesn't contain a direct title match, sample a few more
+	// pages before giving up. This keeps topic search honest even if Algolia
+	// returns broader matches for the same query.
+	if query != "" && len(matchingHits) == 0 && initialResp.NbPages > 1 {
+		maxAttempts := initialResp.NbPages - 1
+		if maxAttempts > 4 {
+			maxAttempts = 4
 		}
-	} else {
-		// Only one page, pick from initial response
-		selectedHit = initialResp.Hits[rand.IntN(len(initialResp.Hits))]
+		for attempts := 0; attempts < maxAttempts; attempts++ {
+			randomPage := rand.IntN(initialResp.NbPages)
+			if randomPage == 0 {
+				continue
+			}
+			log.Printf("Fetching random page %d of %d", randomPage, initialResp.NbPages)
+
+			pageResp, err := s.fetchAlgoliaPage(query, timestamp, minComments, minPoints, randomPage)
+			if err != nil || len(pageResp.Hits) == 0 {
+				continue
+			}
+
+			matchingHits = filterHitsByTopic(pageResp.Hits, query)
+			if len(matchingHits) > 0 {
+				break
+			}
+		}
 	}
+
+	if len(matchingHits) == 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{
+			"error": "No stories found matching criteria",
+		})
+		return
+	}
+
+	selectedHit := matchingHits[rand.IntN(len(matchingHits))]
 
 	// Build response
 	storyURL := selectedHit.URL
@@ -201,4 +223,34 @@ func getIntParam(r *http.Request, key string, defaultValue int) int {
 		return defaultValue
 	}
 	return val
+}
+
+func filterHitsByTopic(hits []AlgoliaHit, query string) []AlgoliaHit {
+	if query == "" {
+		return hits
+	}
+
+	terms := strings.Fields(strings.ToLower(query))
+	if len(terms) == 0 {
+		return hits
+	}
+
+	filtered := make([]AlgoliaHit, 0, len(hits))
+	for _, hit := range hits {
+		title := strings.ToLower(hit.Title)
+		if titleMatchesAllTerms(title, terms) {
+			filtered = append(filtered, hit)
+		}
+	}
+
+	return filtered
+}
+
+func titleMatchesAllTerms(title string, terms []string) bool {
+	for _, term := range terms {
+		if !strings.Contains(title, term) {
+			return false
+		}
+	}
+	return true
 }
