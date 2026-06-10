@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -35,6 +36,9 @@ func NewServer() *Server {
 func (s *Server) routes() {
 	// API endpoint
 	s.mux.HandleFunc("/api/random-story", s.handleRandomStory)
+
+	// Deploy webhook
+	s.mux.HandleFunc("POST /api/deploy", s.handleDeploy)
 
 	// Serve static files - SPA with fallback to index.html
 	fs := http.FileServer(http.Dir(s.staticDir))
@@ -186,6 +190,21 @@ func (s *Server) fetchAlgoliaPage(query string, timestamp int64, minComments, mi
 	}
 
 	return &algoliaResp, nil
+}
+
+// handleDeploy triggers a git pull + rebuild + restart
+func (s *Server) handleDeploy(w http.ResponseWriter, r *http.Request) {
+	log.Println("Deploy webhook received")
+	cmd := exec.Command("/home/exedev/hn-randomizer/deploy.sh")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		log.Printf("Deploy failed: %v\n%s", err, out)
+		http.Error(w, "deploy failed", http.StatusInternalServerError)
+		return
+	}
+	log.Printf("Deploy succeeded:\n%s", out)
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
 }
 
 // getIntParam extracts an integer query parameter with a default value
